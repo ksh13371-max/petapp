@@ -4,29 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CATEGORIES, type CategoryCode } from "@/lib/categories";
+import { REGIONS, SIDO_LIST } from "@/lib/regions";
 
 const colorPalette = ["#f3cfa8", "#cfe0f3", "#e4d4f4", "#f9dede", "#ded9c7", "#cdeedd"];
-
-const DISTRICTS = [
-  "강남구 역삼동",
-  "강남구 청담동",
-  "강남구 삼성동",
-  "서초구 서초동",
-  "서초구 반포동",
-  "송파구 잠실동",
-  "강동구 천호동",
-  "마포구 연남동",
-  "마포구 합정동",
-  "용산구 이태원동",
-  "성동구 성수동",
-  "종로구 삼청동",
-  "중구 명동",
-  "영등포구 여의도동",
-  "동작구 사당동",
-  "관악구 신림동",
-  "노원구 상계동",
-  "은평구 연신내동",
-];
 
 export default function NewBusinessPage() {
   const router = useRouter();
@@ -34,13 +14,14 @@ export default function NewBusinessPage() {
     name: "",
     email: "",
     password: "",
-    district: "강남구 역삼동",
     address: "",
     phone: "",
     description: "",
     openTime: "10:00",
     closeTime: "19:00",
   });
+  const [sido, setSido] = useState(SIDO_LIST[0]);
+  const [gugun, setGugun] = useState(REGIONS[SIDO_LIST[0]][0]);
   const [categories, setCategories] = useState<CategoryCode[]>(["GROOMING"]);
   const [heroColor, setHeroColor] = useState(colorPalette[0]);
   const [error, setError] = useState("");
@@ -57,6 +38,12 @@ export default function NewBusinessPage() {
     setCategories((prev) => (prev.includes(code) ? prev.filter((c) => c !== code) : [...prev, code]));
   }
 
+  function changeSido(e: React.ChangeEvent<HTMLSelectElement>) {
+    const next = e.target.value;
+    setSido(next);
+    setGugun(REGIONS[next][0]);
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (categories.length === 0) {
@@ -68,7 +55,7 @@ export default function NewBusinessPage() {
     const res = await fetch("/api/owner/businesses", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, categories: categories.join(","), heroColor }),
+      body: JSON.stringify({ ...form, district: `${sido} ${gugun}`, categories: categories.join(","), heroColor }),
     });
     setLoading(false);
     if (!res.ok) {
@@ -110,11 +97,21 @@ export default function NewBusinessPage() {
             <input required type="text" value={form.password} onChange={update("password")} className={inputClass} placeholder="최소 6자" />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-ink-500">지역</label>
-            <select value={form.district} onChange={update("district")} className={inputClass}>
-              {DISTRICTS.map((d) => (
-                <option key={d} value={d}>
-                  {d}
+            <label className="text-xs font-bold text-ink-500">시/도</label>
+            <select value={sido} onChange={changeSido} className={inputClass}>
+              {SIDO_LIST.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-bold text-ink-500">시/군/구</label>
+            <select value={gugun} onChange={(e) => setGugun(e.target.value)} className={inputClass}>
+              {REGIONS[sido].map((g) => (
+                <option key={g} value={g}>
+                  {g}
                 </option>
               ))}
             </select>
