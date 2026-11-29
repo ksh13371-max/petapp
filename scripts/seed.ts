@@ -6,6 +6,7 @@ import {
   createCustomer,
   createPet,
   createNotice,
+  createPlatformAdmin,
   getBusinessByEmail,
 } from "../src/lib/queries";
 import bcrypt from "bcryptjs";
@@ -15,6 +16,9 @@ async function main() {
     console.log("Seed already present, skipping.");
     return;
   }
+
+  const ownerPw = await bcrypt.hash("owner123!", 10);
+  await createPlatformAdmin({ name: "최고관리자", email: "admin@petapp.com", passwordHash: ownerPw });
 
   const pw = await bcrypt.hash("happydog123", 10);
   const biz = await createBusiness({

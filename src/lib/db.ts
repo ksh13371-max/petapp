@@ -121,6 +121,15 @@ async function runInitSchema() {
       close_time TEXT NOT NULL DEFAULT '19:00',
       rating REAL NOT NULL DEFAULT 4.8,
       review_count INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'ACTIVE',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS platform_admins (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      email TEXT UNIQUE NOT NULL,
+      password_hash TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
 
@@ -230,6 +239,8 @@ async function runInitSchema() {
     CREATE INDEX IF NOT EXISTS idx_reservations_business ON reservations(business_id);
     CREATE INDEX IF NOT EXISTS idx_reservations_customer ON reservations(customer_id);
     CREATE INDEX IF NOT EXISTS idx_chat_messages_thread ON chat_messages(thread_id);
+
+    ALTER TABLE businesses ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE';
   `);
 }
 

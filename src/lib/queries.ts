@@ -15,6 +15,15 @@ export type Business = {
   closeTime: string;
   rating: number;
   reviewCount: number;
+  status: "ACTIVE" | "SUSPENDED";
+  createdAt: string;
+};
+
+export type PlatformAdmin = {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
   createdAt: string;
 };
 
@@ -100,15 +109,18 @@ export type Stay = {
 export type Notice = { id: string; businessId: string; title: string; body: string; createdAt: string };
 
 // ---------- Business ----------
-export async function createBusiness(data: Omit<Business, "id" | "createdAt">): Promise<Business> {
+export async function createBusiness(
+  data: Omit<Business, "id" | "createdAt" | "status"> & { status?: Business["status"] }
+): Promise<Business> {
   const id = newId("biz");
   const createdAt = new Date().toISOString();
+  const status = data.status ?? "ACTIVE";
   await db
     .prepare(
-      `INSERT INTO businesses (id, name, email, password_hash, district, address, phone, description, hero_color, categories, open_time, close_time, rating, review_count, created_at)
-       VALUES (@id, @name, @email, @passwordHash, @district, @address, @phone, @description, @heroColor, @categories, @openTime, @closeTime, @rating, @reviewCount, @createdAt)`
+      `INSERT INTO businesses (id, name, email, password_hash, district, address, phone, description, hero_color, categories, open_time, close_time, rating, review_count, status, created_at)
+       VALUES (@id, @name, @email, @passwordHash, @district, @address, @phone, @description, @heroColor, @categories, @openTime, @closeTime, @rating, @reviewCount, @status, @createdAt)`
     )
-    .run({ id, createdAt, ...data });
+    .run({ id, createdAt, status, ...data });
   return (await getBusinessById(id))!;
 }
 
@@ -121,7 +133,7 @@ export async function getBusinessById(id: string): Promise<Business | undefined>
 }
 
 export async function listBusinesses(): Promise<Business[]> {
-  return db.prepare(`SELECT * FROM businesses ORDER BY created_at DESC`).all();
+  return db.prepare(`SELECT * FROM businesses WHERE status = 'ACTIVE' ORDER BY created_at DESC`).all();
 }
 
 export async function listBusinessesByCategory(categoryCode: string): Promise<Business[]> {
@@ -132,6 +144,37 @@ export async function listBusinessesByCategory(categoryCode: string): Promise<Bu
       .map((c) => c.trim())
       .includes(categoryCode)
   );
+}
+
+export async function listAllBusinesses(): Promise<Business[]> {
+  return db.prepare(`SELECT * FROM businesses ORDER BY created_at DESC`).all();
+}
+
+export async function updateBusinessStatus(id: string, status: Business["status"]): Promise<Business | undefined> {
+  await db.prepare(`UPDATE businesses SET status = ? WHERE id = ?`).run(status, id);
+  return getBusinessById(id);
+}
+
+export async function deleteBusiness(id: string): Promise<void> {
+  await db.prepare(`DELETE FROM businesses WHERE id = ?`).run(id);
+}
+
+// ---------- Platform admin (owner) ----------
+export async function createPlatformAdmin(data: Omit<PlatformAdmin, "id" | "createdAt">): Promise<PlatformAdmin> {
+  const id = newId("adm");
+  const createdAt = new Date().toISOString();
+  await db
+    .prepare(`INSERT INTO platform_admins (id, name, email, password_hash, created_at) VALUES (@id, @name, @email, @passwordHash, @createdAt)`)
+    .run({ id, createdAt, ...data });
+  return (await getPlatformAdminById(id))!;
+}
+
+export async function getPlatformAdminByEmail(email: string): Promise<PlatformAdmin | undefined> {
+  return db.prepare(`SELECT * FROM platform_admins WHERE email = ?`).get(email);
+}
+
+export async function getPlatformAdminById(id: string): Promise<PlatformAdmin | undefined> {
+  return db.prepare(`SELECT * FROM platform_admins WHERE id = ?`).get(id);
 }
 
 export async function listServicesByBusiness(businessId: string): Promise<ServiceMenu[]> {
@@ -511,5 +554,42 @@ export async function getBusinessDashboard(businessId: string) {
     todayRevenue,
     pendingSettlement,
     todayTasks: [...remainingToday, ...pending].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)),
+  };
+}
+
+// ---------- Platform (super admin) ----------
+export type BusinessWithStats = Business & {
+  todayReservationCount: number;
+  pendingApprovalCount: number;
+  todayRevenue: number;
+};
+
+export async function listBusinessesWithStats(): Promise<BusinessWithStats[]> {
+  const businesses = await listAllBusinesses();
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const result: BusinessWithStats[] = [];
+  for (const b of businesses) {
+    const reservations = await listReservationsByBusiness(b.id);
+    const todays = reservations.filter((r) => r.scheduledAt.slice(0, 10) === todayStr && r.status !== "CANCELED");
+    const pending = reservations.filter((r) => r.status === "PENDING_APPROVAL");
+    result.push({
+      ...b,
+      todayReservationCount: todays.length,
+      pendingApprovalCount: pending.length,
+      todayRevenue: todays.reduce((sum, r) => sum + r.totalPrice, 0),
+    });
+  }
+  return result;
+}
+
+export async function getPlatformStats() {
+  const businesses = await listBusinessesWithStats();
+  return {
+    totalBusinesses: businesses.length,
+    activeBusinesses: businesses.filter((b) => b.status === "ACTIVE").length,
+    suspendedBusinesses: businesses.filter((b) => b.status === "SUSPENDED").length,
+    todayRevenueTotal: businesses.reduce((sum, b) => sum + b.todayRevenue, 0),
+    todayReservationsTotal: businesses.reduce((sum, b) => sum + b.todayReservationCount, 0),
+    pendingApprovalTotal: businesses.reduce((sum, b) => sum + b.pendingApprovalCount, 0),
   };
 }

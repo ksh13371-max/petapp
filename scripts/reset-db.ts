@@ -5,7 +5,8 @@ async function main() {
   await pool.query(`
     TRUNCATE TABLE
       chat_messages, chat_threads, reservation_options, reservations, stays,
-      notices, service_options, service_menus, staff, pets, customers, businesses
+      notices, service_options, service_menus, staff, pets, customers, businesses,
+      platform_admins
     RESTART IDENTITY CASCADE
   `);
   console.log("All tables truncated.");

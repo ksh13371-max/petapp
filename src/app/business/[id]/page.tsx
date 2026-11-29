@@ -21,7 +21,7 @@ export default async function BusinessDetailPage({ params, searchParams }: PageP
   const activeTab = typeof tab === "string" ? tab : "home";
 
   const business = await getBusinessById(id);
-  if (!business) notFound();
+  if (!business || business.status !== "ACTIVE") notFound();
 
   const services = await listServicesByBusiness(id);
   const options = await listOptionsByBusiness(id);
