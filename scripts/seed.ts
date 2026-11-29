@@ -7,18 +7,22 @@ import {
   createPet,
   createNotice,
   createPlatformAdmin,
+  getPlatformAdminByEmail,
   getBusinessByEmail,
 } from "../src/lib/queries";
 import bcrypt from "bcryptjs";
 
 async function main() {
+  if (!(await getPlatformAdminByEmail("admin@petapp.com"))) {
+    const ownerPw = await bcrypt.hash("owner123!", 10);
+    await createPlatformAdmin({ name: "최고관리자", email: "admin@petapp.com", passwordHash: ownerPw });
+    console.log("Platform admin created: admin@petapp.com / owner123!");
+  }
+
   if (await getBusinessByEmail("owner@happydog.com")) {
     console.log("Seed already present, skipping.");
     return;
   }
-
-  const ownerPw = await bcrypt.hash("owner123!", 10);
-  await createPlatformAdmin({ name: "최고관리자", email: "admin@petapp.com", passwordHash: ownerPw });
 
   const pw = await bcrypt.hash("happydog123", 10);
   const biz = await createBusiness({
