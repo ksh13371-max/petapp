@@ -7,6 +7,27 @@ import { CATEGORIES, type CategoryCode } from "@/lib/categories";
 
 const colorPalette = ["#f3cfa8", "#cfe0f3", "#e4d4f4", "#f9dede", "#ded9c7", "#cdeedd"];
 
+const DISTRICTS = [
+  "강남구 역삼동",
+  "강남구 청담동",
+  "강남구 삼성동",
+  "서초구 서초동",
+  "서초구 반포동",
+  "송파구 잠실동",
+  "강동구 천호동",
+  "마포구 연남동",
+  "마포구 합정동",
+  "용산구 이태원동",
+  "성동구 성수동",
+  "종로구 삼청동",
+  "중구 명동",
+  "영등포구 여의도동",
+  "동작구 사당동",
+  "관악구 신림동",
+  "노원구 상계동",
+  "은평구 연신내동",
+];
+
 export default function NewBusinessPage() {
   const router = useRouter();
   const [form, setForm] = useState({
@@ -28,7 +49,8 @@ export default function NewBusinessPage() {
   const inputClass = "h-11 rounded-xl border border-ink-100 px-3.5 text-[14px] outline-none focus:border-ink-400 bg-ink-50";
 
   function update(key: keyof typeof form) {
-    return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [key]: e.target.value }));
+    return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+      setForm((f) => ({ ...f, [key]: e.target.value }));
   }
 
   function toggleCategory(code: CategoryCode) {
@@ -89,7 +111,13 @@ export default function NewBusinessPage() {
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-bold text-ink-500">지역</label>
-            <input value={form.district} onChange={update("district")} className={inputClass} />
+            <select value={form.district} onChange={update("district")} className={inputClass}>
+              {DISTRICTS.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-xs font-bold text-ink-500">주소</label>
