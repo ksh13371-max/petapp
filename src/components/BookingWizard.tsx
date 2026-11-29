@@ -344,11 +344,11 @@ export function BookingWizard({
               ))}
               <div className="h-px bg-ink-100 my-2" />
               <Row label="총 금액" value={won(totalPrice)} bold />
-              <Row label="예약금 (현장 잔금 결제)" value={won(20000)} />
+              <Row label="예약금 (현장 잔금 결제)" value={won(business.depositPrice)} />
             </div>
 
             <p className="text-xs text-ink-400 leading-relaxed">
-              예약금 20,000원은 결제 즉시 차감되며, 노쇼/당일 취소 시 환불되지 않아요. 나머지 금액은 방문 후 현장에서 결제합니다.
+              예약금 {won(business.depositPrice)}은 결제 즉시 차감되며, 노쇼/당일 취소 시 환불되지 않아요. 나머지 금액은 방문 후 현장에서 결제합니다.
             </p>
             {error && <p className="text-brand-600 text-sm">{error}</p>}
           </div>
@@ -376,7 +376,7 @@ export function BookingWizard({
             disabled={submitting}
             className="flex-1 h-12 rounded-2xl bg-brand-500 text-white font-bold disabled:opacity-60"
           >
-            {submitting ? "처리 중..." : `${won(20000)} 결제하고 예약하기`}
+            {submitting ? "처리 중..." : `${won(business.depositPrice)} 결제하고 예약하기`}
           </button>
         )}
       </div>

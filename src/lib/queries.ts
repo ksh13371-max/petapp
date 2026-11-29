@@ -16,8 +16,13 @@ export type Business = {
   rating: number;
   reviewCount: number;
   status: "ACTIVE" | "SUSPENDED";
+  depositPrice: number;
   createdAt: string;
 };
+
+export type Staff = { id: string; businessId: string; name: string };
+export type BusinessImage = { id: string; businessId: string; url: string; sortOrder: number; createdAt: string };
+export type Review = { id: string; businessId: string; authorName: string; rating: number; content: string; createdAt: string };
 
 export type PlatformAdmin = {
   id: string;
@@ -110,18 +115,49 @@ export type Notice = { id: string; businessId: string; title: string; body: stri
 
 // ---------- Business ----------
 export async function createBusiness(
-  data: Omit<Business, "id" | "createdAt" | "status"> & { status?: Business["status"] }
+  data: Omit<Business, "id" | "createdAt" | "status" | "depositPrice"> & {
+    status?: Business["status"];
+    depositPrice?: number;
+  }
 ): Promise<Business> {
   const id = newId("biz");
   const createdAt = new Date().toISOString();
   const status = data.status ?? "ACTIVE";
+  const depositPrice = data.depositPrice ?? 20000;
   await db
     .prepare(
-      `INSERT INTO businesses (id, name, email, password_hash, district, address, phone, description, hero_color, categories, open_time, close_time, rating, review_count, status, created_at)
-       VALUES (@id, @name, @email, @passwordHash, @district, @address, @phone, @description, @heroColor, @categories, @openTime, @closeTime, @rating, @reviewCount, @status, @createdAt)`
+      `INSERT INTO businesses (id, name, email, password_hash, district, address, phone, description, hero_color, categories, open_time, close_time, rating, review_count, status, deposit_price, created_at)
+       VALUES (@id, @name, @email, @passwordHash, @district, @address, @phone, @description, @heroColor, @categories, @openTime, @closeTime, @rating, @reviewCount, @status, @depositPrice, @createdAt)`
     )
-    .run({ id, createdAt, status, ...data });
+    .run({ id, createdAt, status, depositPrice, ...data });
   return (await getBusinessById(id))!;
+}
+
+export async function updateBusinessSettings(
+  id: string,
+  data: Partial<Pick<Business, "description" | "openTime" | "closeTime" | "depositPrice" | "phone" | "address" | "heroColor">>
+): Promise<Business | undefined> {
+  const current = await getBusinessById(id);
+  if (!current) return undefined;
+  const cleaned = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
+  const merged = { ...current, ...cleaned };
+  await db
+    .prepare(
+      `UPDATE businesses SET description = @description, open_time = @openTime, close_time = @closeTime,
+        deposit_price = @depositPrice, phone = @phone, address = @address, hero_color = @heroColor
+       WHERE id = @id`
+    )
+    .run({
+      id,
+      description: merged.description,
+      openTime: merged.openTime,
+      closeTime: merged.closeTime,
+      depositPrice: merged.depositPrice,
+      phone: merged.phone,
+      address: merged.address,
+      heroColor: merged.heroColor,
+    });
+  return getBusinessById(id);
 }
 
 export async function getBusinessByEmail(email: string): Promise<Business | undefined> {
@@ -221,6 +257,73 @@ export async function createNotice(data: Omit<Notice, "id" | "createdAt">): Prom
     .prepare(`INSERT INTO notices (id, business_id, title, body, created_at) VALUES (@id, @businessId, @title, @body, @createdAt)`)
     .run({ id, createdAt, ...data });
   return db.prepare(`SELECT * FROM notices WHERE id = ?`).get(id);
+}
+
+export async function deleteNotice(id: string): Promise<void> {
+  await db.prepare(`DELETE FROM notices WHERE id = ?`).run(id);
+}
+
+export async function deleteServiceMenu(id: string): Promise<void> {
+  await db.prepare(`DELETE FROM service_menus WHERE id = ?`).run(id);
+}
+
+export async function deleteServiceOption(id: string): Promise<void> {
+  await db.prepare(`DELETE FROM service_options WHERE id = ?`).run(id);
+}
+
+// ---------- Staff ----------
+export async function listStaffByBusiness(businessId: string): Promise<Staff[]> {
+  return db.prepare(`SELECT * FROM staff WHERE business_id = ? ORDER BY name ASC`).all(businessId);
+}
+
+export async function createStaff(data: Omit<Staff, "id">): Promise<Staff> {
+  const id = newId("stf");
+  await db.prepare(`INSERT INTO staff (id, business_id, name) VALUES (@id, @businessId, @name)`).run({ id, ...data });
+  return db.prepare(`SELECT * FROM staff WHERE id = ?`).get(id);
+}
+
+export async function deleteStaff(id: string): Promise<void> {
+  await db.prepare(`DELETE FROM staff WHERE id = ?`).run(id);
+}
+
+// ---------- Business images (gallery) ----------
+export async function listImagesByBusiness(businessId: string): Promise<BusinessImage[]> {
+  return db.prepare(`SELECT * FROM business_images WHERE business_id = ? ORDER BY sort_order ASC, created_at ASC`).all(businessId);
+}
+
+export async function createBusinessImage(data: { businessId: string; url: string; sortOrder?: number }): Promise<BusinessImage> {
+  const id = newId("img");
+  const createdAt = new Date().toISOString();
+  await db
+    .prepare(
+      `INSERT INTO business_images (id, business_id, url, sort_order, created_at) VALUES (@id, @businessId, @url, @sortOrder, @createdAt)`
+    )
+    .run({ id, createdAt, sortOrder: data.sortOrder ?? 0, businessId: data.businessId, url: data.url });
+  return db.prepare(`SELECT * FROM business_images WHERE id = ?`).get(id);
+}
+
+export async function deleteBusinessImage(id: string): Promise<void> {
+  await db.prepare(`DELETE FROM business_images WHERE id = ?`).run(id);
+}
+
+// ---------- Reviews ----------
+export async function listReviewsByBusiness(businessId: string): Promise<Review[]> {
+  return db.prepare(`SELECT * FROM reviews WHERE business_id = ? ORDER BY created_at DESC`).all(businessId);
+}
+
+export async function createReview(data: Omit<Review, "id" | "createdAt">): Promise<Review> {
+  const id = newId("rev");
+  const createdAt = new Date().toISOString();
+  await db
+    .prepare(
+      `INSERT INTO reviews (id, business_id, author_name, rating, content, created_at) VALUES (@id, @businessId, @authorName, @rating, @content, @createdAt)`
+    )
+    .run({ id, createdAt, ...data });
+  return db.prepare(`SELECT * FROM reviews WHERE id = ?`).get(id);
+}
+
+export async function deleteReview(id: string): Promise<void> {
+  await db.prepare(`DELETE FROM reviews WHERE id = ?`).run(id);
 }
 
 // ---------- Customer ----------

@@ -1,7 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCustomerSession } from "@/lib/auth";
-import { getBusinessById, listServicesByBusiness, listOptionsByBusiness, listNoticesByBusiness } from "@/lib/queries";
+import {
+  getBusinessById,
+  listServicesByBusiness,
+  listOptionsByBusiness,
+  listNoticesByBusiness,
+  listImagesByBusiness,
+  listReviewsByBusiness,
+} from "@/lib/queries";
 import { won } from "@/lib/format";
 import { PawAvatar } from "@/components/Avatar";
 import { ChatStartButton } from "@/components/ChatStartButton";
@@ -26,6 +33,8 @@ export default async function BusinessDetailPage({ params, searchParams }: PageP
   const services = await listServicesByBusiness(id);
   const options = await listOptionsByBusiness(id);
   const notices = await listNoticesByBusiness(id);
+  const images = await listImagesByBusiness(id);
+  const reviews = await listReviewsByBusiness(id);
   const session = await getCustomerSession();
   const minPrice = services.length > 0 ? Math.min(...services.map((s) => s.price)) : 0;
   const categories = parseCategories(business.categories);
@@ -136,14 +145,19 @@ export default async function BusinessDetailPage({ params, searchParams }: PageP
 
         {activeTab === "gallery" && (
           <div className="grid grid-cols-2 gap-2">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div
-                key={i}
-                className="aspect-square rounded-xl flex items-center justify-center"
-                style={{ background: i % 2 === 0 ? business.heroColor : "#e4d4f4" }}
-              >
-                <PawAvatar color="rgba(255,255,255,0.4)" size={36} />
-              </div>
+            {images.length === 0 &&
+              Array.from({ length: 2 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="aspect-square rounded-xl flex items-center justify-center"
+                  style={{ background: i % 2 === 0 ? business.heroColor : "#e4d4f4" }}
+                >
+                  <PawAvatar color="rgba(255,255,255,0.4)" size={36} />
+                </div>
+              ))}
+            {images.map((img) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={img.id} src={img.url} alt={business.name} className="aspect-square rounded-xl object-cover w-full" />
             ))}
           </div>
         )}
@@ -161,10 +175,19 @@ export default async function BusinessDetailPage({ params, searchParams }: PageP
         )}
 
         {activeTab === "review" && (
-          <div className="text-center text-ink-400 text-sm py-10">
-            ★ {business.rating.toFixed(1)} · 리뷰 {business.reviewCount}개
-            <br />
-            리뷰 기능은 준비 중이에요.
+          <div className="flex flex-col gap-3">
+            <p className="text-sm font-bold text-ink-700">
+              <span className="text-amber-500">★ {business.rating.toFixed(1)}</span> · 리뷰 {business.reviewCount}개
+            </p>
+            {reviews.map((r) => (
+              <div key={r.id} className="rounded-2xl border border-ink-100 p-4">
+                <p className="font-bold text-sm">
+                  {r.authorName} <span className="text-amber-500">{"★".repeat(r.rating)}</span>
+                </p>
+                <p className="text-sm text-ink-500 mt-1 leading-relaxed">{r.content}</p>
+              </div>
+            ))}
+            {reviews.length === 0 && <p className="text-center text-ink-400 text-sm py-10">아직 등록된 리뷰가 없어요.</p>}
           </div>
         )}
       </div>

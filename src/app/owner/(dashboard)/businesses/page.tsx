@@ -34,13 +34,13 @@ export default async function OwnerBusinessesPage() {
             key={b.id}
             className="grid grid-cols-[1.8fr_1.2fr_1fr_1fr_1fr_1.2fr] gap-2 px-5 py-4 items-center border-b border-ink-50 last:border-b-0"
           >
-            <div className="flex items-center gap-3 min-w-0">
+            <Link href={`/owner/businesses/${b.id}`} className="flex items-center gap-3 min-w-0 hover:underline">
               <Avatar color={b.heroColor} size={38} label={b.name} />
               <div className="min-w-0">
                 <p className="font-bold truncate">{b.name}</p>
                 <p className="text-xs text-ink-400 truncate">{b.email}</p>
               </div>
-            </div>
+            </Link>
             <div className="text-sm text-ink-700 truncate">{parseCategories(b.categories).map(categoryLabel).join(", ")}</div>
             <div className="text-sm">{b.todayReservationCount}건</div>
             <div className="text-sm">{b.pendingApprovalCount}건</div>

@@ -122,6 +122,24 @@ async function runInitSchema() {
       rating REAL NOT NULL DEFAULT 4.8,
       review_count INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'ACTIVE',
+      deposit_price INTEGER NOT NULL DEFAULT 20000,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS business_images (
+      id TEXT PRIMARY KEY,
+      business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+      url TEXT NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS reviews (
+      id TEXT PRIMARY KEY,
+      business_id TEXT NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+      author_name TEXT NOT NULL,
+      rating INTEGER NOT NULL,
+      content TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
 
@@ -241,6 +259,7 @@ async function runInitSchema() {
     CREATE INDEX IF NOT EXISTS idx_chat_messages_thread ON chat_messages(thread_id);
 
     ALTER TABLE businesses ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE';
+    ALTER TABLE businesses ADD COLUMN IF NOT EXISTS deposit_price INTEGER NOT NULL DEFAULT 20000;
   `);
 }
 

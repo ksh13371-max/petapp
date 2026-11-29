@@ -3,6 +3,7 @@ import { getCustomerSession } from "@/lib/auth";
 import {
   getServiceById,
   getPetById,
+  getBusinessById,
   listOptionsByBusiness,
   createReservation,
   getOrCreateThread,
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
   }
 
+  const business = await getBusinessById(service.businessId);
   const businessOptions = await listOptionsByBusiness(service.businessId);
   const selectedOptions = businessOptions.filter((o) => (optionIds ?? []).includes(o.id));
   const totalPrice = service.price + selectedOptions.reduce((sum, o) => sum + o.price, 0);
@@ -41,7 +43,7 @@ export async function POST(request: Request) {
     scheduledAt,
     requestNote: requestNote ?? "",
     totalPrice,
-    depositPrice: 20000,
+    depositPrice: business?.depositPrice ?? 20000,
     staffName: staffName || "담당자",
     optionIds: selectedOptions.map((o) => o.id),
   });
