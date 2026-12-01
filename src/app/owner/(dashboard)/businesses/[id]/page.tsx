@@ -14,6 +14,7 @@ import { won } from "@/lib/format";
 import { PawAvatar } from "@/components/Avatar";
 import {
   DeleteItemButton,
+  EditableItem,
   AddStaffForm,
   AddMenuForm,
   AddOptionForm,
@@ -96,10 +97,15 @@ async function StaffTab({ businessId }: { businessId: string }) {
       <div className="rounded-2xl border border-ink-100 bg-white divide-y divide-ink-50 overflow-hidden">
         {staff.length === 0 && <p className="p-6 text-center text-ink-400 text-sm">등록된 스태프가 없어요.</p>}
         {staff.map((s) => (
-          <div key={s.id} className="flex items-center justify-between px-4 py-3">
+          <EditableItem
+            key={s.id}
+            patchUrl={`/api/owner/businesses/${businessId}/staff/${s.id}`}
+            deleteUrl={`/api/owner/businesses/${businessId}/staff/${s.id}`}
+            deleteConfirm="이 스태프를 삭제할까요?"
+            fields={[{ key: "name", label: "이름", value: s.name }]}
+          >
             <span className="font-bold text-sm">{s.name}</span>
-            <DeleteItemButton url={`/api/owner/businesses/${businessId}/staff/${s.id}`} confirmMessage="이 스태프를 삭제할까요?" />
-          </div>
+          </EditableItem>
         ))}
       </div>
     </div>
@@ -116,16 +122,25 @@ async function MenuTab({ businessId }: { businessId: string }) {
         <div className="rounded-2xl border border-ink-100 bg-white divide-y divide-ink-50 overflow-hidden">
           {menus.length === 0 && <p className="p-6 text-center text-ink-400 text-sm">등록된 메뉴가 없어요.</p>}
           {menus.map((m) => (
-            <div key={m.id} className="flex items-center justify-between px-4 py-3">
-              <div>
-                <p className="font-bold text-sm">{m.name}</p>
-                <p className="text-xs text-ink-400">{m.description}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="font-bold text-sm">{won(m.price)}</span>
-                <DeleteItemButton url={`/api/owner/businesses/${businessId}/menus/${m.id}`} confirmMessage="이 메뉴를 삭제할까요?" />
-              </div>
-            </div>
+            <EditableItem
+              key={m.id}
+              patchUrl={`/api/owner/businesses/${businessId}/menus/${m.id}`}
+              deleteUrl={`/api/owner/businesses/${businessId}/menus/${m.id}`}
+              deleteConfirm="이 메뉴를 삭제할까요?"
+              fields={[
+                { key: "name", label: "메뉴명", value: m.name },
+                { key: "price", label: "가격(원)", value: m.price, type: "number" },
+                { key: "durationMin", label: "소요시간(분)", value: m.durationMin, type: "number" },
+                { key: "description", label: "설명", value: m.description },
+              ]}
+            >
+              <p className="font-bold text-sm">
+                {m.name} <span className="ml-1 text-ink-700">{won(m.price)}</span>
+              </p>
+              <p className="text-xs text-ink-400">
+                {m.durationMin}분{m.description ? ` · ${m.description}` : ""}
+              </p>
+            </EditableItem>
           ))}
         </div>
       </div>
@@ -136,13 +151,20 @@ async function MenuTab({ businessId }: { businessId: string }) {
         <div className="rounded-2xl border border-ink-100 bg-white divide-y divide-ink-50 overflow-hidden">
           {options.length === 0 && <p className="p-6 text-center text-ink-400 text-sm">등록된 옵션이 없어요.</p>}
           {options.map((o) => (
-            <div key={o.id} className="flex items-center justify-between px-4 py-3">
-              <span className="font-bold text-sm">{o.name}</span>
-              <div className="flex items-center gap-3">
-                <span className="font-bold text-sm">+{won(o.price)}</span>
-                <DeleteItemButton url={`/api/owner/businesses/${businessId}/options/${o.id}`} confirmMessage="이 옵션을 삭제할까요?" />
-              </div>
-            </div>
+            <EditableItem
+              key={o.id}
+              patchUrl={`/api/owner/businesses/${businessId}/options/${o.id}`}
+              deleteUrl={`/api/owner/businesses/${businessId}/options/${o.id}`}
+              deleteConfirm="이 옵션을 삭제할까요?"
+              fields={[
+                { key: "name", label: "옵션명", value: o.name },
+                { key: "price", label: "추가금액(원)", value: o.price, type: "number" },
+              ]}
+            >
+              <p className="font-bold text-sm">
+                {o.name} <span className="ml-1 text-ink-700">+{won(o.price)}</span>
+              </p>
+            </EditableItem>
           ))}
         </div>
       </div>
@@ -155,8 +177,8 @@ async function ImagesTab({ businessId }: { businessId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <AddImageForm businessId={businessId} />
-      <div className="grid grid-cols-3 gap-3">
-        {images.length === 0 && <p className="col-span-3 py-8 text-center text-ink-400 text-sm">등록된 이미지가 없어요.</p>}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+        {images.length === 0 && <p className="col-span-2 md:col-span-3 py-8 text-center text-ink-400 text-sm">등록된 이미지가 없어요.</p>}
         {images.map((img) => (
           <div key={img.id} className="relative rounded-xl overflow-hidden border border-ink-100 aspect-square bg-ink-50">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -179,12 +201,19 @@ async function NoticesTab({ businessId }: { businessId: string }) {
       <div className="flex flex-col gap-2">
         {notices.length === 0 && <p className="py-6 text-center text-ink-400 text-sm">등록된 공지가 없어요.</p>}
         {notices.map((n) => (
-          <div key={n.id} className="rounded-2xl border border-ink-100 bg-white p-4 flex items-start justify-between gap-3">
-            <div>
+          <div key={n.id} className="rounded-2xl border border-ink-100 bg-white overflow-hidden">
+            <EditableItem
+              patchUrl={`/api/owner/businesses/${businessId}/notices/${n.id}`}
+              deleteUrl={`/api/owner/businesses/${businessId}/notices/${n.id}`}
+              deleteConfirm="이 공지를 삭제할까요?"
+              fields={[
+                { key: "title", label: "제목", value: n.title },
+                { key: "body", label: "내용", value: n.body, type: "textarea" },
+              ]}
+            >
               <p className="font-bold text-sm">{n.title}</p>
-              <p className="text-sm text-ink-500 mt-1 leading-relaxed">{n.body}</p>
-            </div>
-            <DeleteItemButton url={`/api/owner/businesses/${businessId}/notices/${n.id}`} confirmMessage="이 공지를 삭제할까요?" />
+              <p className="text-sm text-ink-500 mt-1 leading-relaxed whitespace-pre-line">{n.body}</p>
+            </EditableItem>
           </div>
         ))}
       </div>

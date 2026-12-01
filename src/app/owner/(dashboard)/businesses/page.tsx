@@ -18,7 +18,7 @@ export default async function OwnerBusinessesPage() {
       </div>
 
       <div className="rounded-2xl border border-ink-100 bg-white overflow-hidden">
-        <div className="hidden md:grid grid-cols-[1.8fr_1.2fr_1fr_1fr_1fr_1.2fr] gap-2 px-5 py-3 text-[12px] font-bold text-ink-400 border-b border-ink-100">
+        <div className="hidden md:grid grid-cols-[1.8fr_1.2fr_0.9fr_0.9fr_0.8fr_1.6fr] gap-2 px-5 py-3 text-[12px] font-bold text-ink-400 border-b border-ink-100">
           <span>업체</span>
           <span>카테고리</span>
           <span>오늘 예약</span>
@@ -32,7 +32,7 @@ export default async function OwnerBusinessesPage() {
         {businesses.map((b) => (
           <div
             key={b.id}
-            className="flex flex-col gap-2.5 px-4 md:px-5 py-4 md:grid md:grid-cols-[1.8fr_1.2fr_1fr_1fr_1fr_1.2fr] md:gap-2 md:items-center border-b border-ink-50 last:border-b-0"
+            className="flex flex-col gap-2.5 px-4 md:px-5 py-4 md:grid md:grid-cols-[1.8fr_1.2fr_0.9fr_0.9fr_0.8fr_1.6fr] md:gap-2 md:items-center border-b border-ink-50 last:border-b-0"
           >
             <Link href={`/owner/businesses/${b.id}`} className="flex items-center gap-3 min-w-0 hover:underline">
               <Avatar color={b.heroColor} size={38} label={b.name} />
@@ -55,7 +55,13 @@ export default async function OwnerBusinessesPage() {
               </span>
             </div>
             </div>
-            <div className="flex md:justify-end pl-[50px] md:pl-0">
+            <div className="flex items-center gap-1.5 md:justify-end pl-[50px] md:pl-0">
+              <Link
+                href={`/owner/businesses/${b.id}`}
+                className="px-3 py-1.5 rounded-lg text-[12px] font-bold bg-ink-900 text-white whitespace-nowrap"
+              >
+                관리하기
+              </Link>
               <BusinessOwnerActions businessId={b.id} status={b.status} />
             </div>
           </div>

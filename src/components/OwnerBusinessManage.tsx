@@ -325,3 +325,93 @@ export function BusinessSettingsForm({ business }: { business: Business }) {
     </div>
   );
 }
+
+type EditField = {
+  key: string;
+  label: string;
+  value: string | number;
+  type?: "text" | "number" | "textarea";
+};
+
+/** 목록의 한 항목: 평소엔 내용 + [수정][삭제], 수정 누르면 그 자리에서 고칠 수 있는 폼으로 바뀐다. */
+export function EditableItem({
+  patchUrl,
+  deleteUrl,
+  deleteConfirm,
+  fields,
+  children,
+}: {
+  patchUrl: string;
+  deleteUrl: string;
+  deleteConfirm: string;
+  fields: EditField[];
+  children: React.ReactNode;
+}) {
+  const initial = Object.fromEntries(fields.map((f) => [f.key, String(f.value ?? "")]));
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState<Record<string, string>>(initial);
+  const { run, loading, error, setError } = useSubmit(patchUrl, "PATCH");
+
+  if (!editing) {
+    return (
+      <div className="flex items-start justify-between gap-3 px-4 py-3">
+        <div className="min-w-0 flex-1">{children}</div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={() => {
+              setForm(initial);
+              setError("");
+              setEditing(true);
+            }}
+            className="px-2.5 py-1 rounded-lg text-[12px] font-bold bg-ink-900 text-white"
+          >
+            수정
+          </button>
+          <DeleteItemButton url={deleteUrl} confirmMessage={deleteConfirm} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 px-4 py-3 bg-ink-50/60">
+      {fields.map((f) => (
+        <label key={f.key} className="flex flex-col gap-1">
+          <span className="text-[11px] font-bold text-ink-400">{f.label}</span>
+          {f.type === "textarea" ? (
+            <textarea
+              value={form[f.key]}
+              onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
+              rows={3}
+              className="rounded-xl border border-ink-100 px-3 py-2 text-[14px] outline-none focus:border-ink-400 bg-white resize-none"
+            />
+          ) : (
+            <input
+              value={form[f.key]}
+              type={f.type === "number" ? "number" : "text"}
+              onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
+              className={`${inputClass} bg-white min-w-0`}
+            />
+          )}
+        </label>
+      ))}
+      {error && <p className="text-xs text-brand-600">{error}</p>}
+      <div className="flex gap-2">
+        <button
+          onClick={async () => {
+            const body: Record<string, string | number> = {};
+            for (const f of fields) body[f.key] = f.type === "number" ? Number(form[f.key]) : form[f.key];
+            if (await run(body)) setEditing(false);
+          }}
+          disabled={loading}
+          className={btnClass}
+        >
+          {loading ? "저장 중..." : "저장"}
+        </button>
+        <button onClick={() => setEditing(false)} className="h-10 px-4 rounded-xl text-sm font-bold text-ink-500 bg-white border border-ink-100">
+          취소
+        </button>
+      </div>
+    </div>
+  );
+}

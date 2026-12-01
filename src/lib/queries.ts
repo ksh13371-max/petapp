@@ -260,6 +260,41 @@ export async function createNotice(data: Omit<Notice, "id" | "createdAt">): Prom
   return db.prepare(`SELECT * FROM notices WHERE id = ?`).get(id);
 }
 
+export async function updateServiceMenu(
+  businessId: string,
+  id: string,
+  data: { name: string; description: string; price: number; durationMin: number }
+): Promise<boolean> {
+  const res = await db
+    .prepare(
+      `UPDATE service_menus SET name = @name, description = @description, price = @price, duration_min = @durationMin
+       WHERE id = @id AND business_id = @businessId`
+    )
+    .run({ ...data, id, businessId });
+  return res.changes > 0;
+}
+
+export async function updateServiceOption(businessId: string, id: string, data: { name: string; price: number }): Promise<boolean> {
+  const res = await db
+    .prepare(`UPDATE service_options SET name = @name, price = @price WHERE id = @id AND business_id = @businessId`)
+    .run({ ...data, id, businessId });
+  return res.changes > 0;
+}
+
+export async function updateNotice(businessId: string, id: string, data: { title: string; body: string }): Promise<boolean> {
+  const res = await db
+    .prepare(`UPDATE notices SET title = @title, body = @body WHERE id = @id AND business_id = @businessId`)
+    .run({ ...data, id, businessId });
+  return res.changes > 0;
+}
+
+export async function updateStaff(businessId: string, id: string, data: { name: string }): Promise<boolean> {
+  const res = await db
+    .prepare(`UPDATE staff SET name = @name WHERE id = @id AND business_id = @businessId`)
+    .run({ ...data, id, businessId });
+  return res.changes > 0;
+}
+
 export async function deleteNotice(id: string): Promise<void> {
   await db.prepare(`DELETE FROM notices WHERE id = ?`).run(id);
 }
