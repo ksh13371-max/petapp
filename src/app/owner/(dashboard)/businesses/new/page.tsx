@@ -68,7 +68,7 @@ export default function NewBusinessPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-8 py-8">
+    <div className="max-w-2xl mx-auto px-4 py-5 md:px-8 md:py-8">
       <div className="flex items-center gap-3 mb-6">
         <Link href="/owner/businesses" className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-ink-50 text-ink-500">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">

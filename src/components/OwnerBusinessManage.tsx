@@ -62,7 +62,7 @@ export function AddStaffForm({ businessId }: { businessId: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex gap-2">
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="담당자 이름" className={`${inputClass} flex-1`} />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="담당자 이름" className={`${inputClass} flex-1 min-w-0`} />
         <button
           onClick={async () => {
             if (!name.trim()) return;
@@ -135,8 +135,8 @@ export function AddOptionForm({ businessId }: { businessId: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex gap-2">
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="옵션명 (예: 스파)" className={`${inputClass} flex-1`} />
-        <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="추가금액" type="number" className={`${inputClass} w-32`} />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="옵션명 (예: 스파)" className={`${inputClass} flex-1 min-w-0`} />
+        <input value={price} onChange={(e) => setPrice(e.target.value)} placeholder="추가금액" type="number" className={`${inputClass} w-24 md:w-32 min-w-0`} />
         <button
           onClick={async () => {
             if (!name.trim() || !price) return;
@@ -199,7 +199,7 @@ export function AddImageForm({ businessId }: { businessId: string }) {
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="이미지 URL (https://...)"
-          className={`${inputClass} flex-1`}
+          className={`${inputClass} flex-1 min-w-0`}
         />
         <button
           onClick={async () => {

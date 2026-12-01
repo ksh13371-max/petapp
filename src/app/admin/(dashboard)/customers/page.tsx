@@ -8,10 +8,10 @@ export default async function AdminCustomersPage() {
   const customers = await listCustomersForBusiness(session!.sub);
 
   return (
-    <div className="max-w-6xl mx-auto px-8 py-8">
+    <div className="max-w-6xl mx-auto px-4 py-5 md:px-8 md:py-8">
       <h1 className="text-[22px] font-extrabold mb-6">고객 ({customers.length})</h1>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
         {customers.map((c) => (
           <div key={c.id} className="rounded-2xl border border-ink-100 bg-white p-5">
             <div className="flex items-center gap-3 mb-4">

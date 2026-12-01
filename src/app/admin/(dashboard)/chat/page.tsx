@@ -9,7 +9,7 @@ export default async function AdminChatListPage() {
   const threads = await listThreadsByBusiness(session!.sub);
 
   return (
-    <div className="max-w-3xl mx-auto px-8 py-8">
+    <div className="max-w-3xl mx-auto px-4 py-5 md:px-8 md:py-8">
       <h1 className="text-[22px] font-extrabold mb-6">채팅</h1>
 
       <div className="rounded-2xl border border-ink-100 bg-white overflow-hidden">

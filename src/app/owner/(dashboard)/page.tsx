@@ -10,21 +10,21 @@ export default async function OwnerDashboardPage() {
   const recent = businesses.slice(0, 5);
 
   return (
-    <div className="max-w-6xl mx-auto px-8 py-8">
-      <div className="flex items-end justify-between mb-7">
+    <div className="max-w-6xl mx-auto px-4 py-5 md:px-8 md:py-8">
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between mb-6 md:mb-7">
         <div>
           <p className="text-sm font-bold text-ink-500 mb-1">플랫폼 전체</p>
-          <h1 className="text-[26px] font-extrabold">해피독 운영 현황</h1>
+          <h1 className="text-[22px] md:text-[26px] font-extrabold">해피독 운영 현황</h1>
         </div>
         <Link
           href="/owner/businesses"
-          className="h-10 px-4 rounded-xl border border-ink-100 text-sm font-bold text-ink-700 flex items-center hover:bg-ink-50"
+          className="self-start md:self-auto h-10 px-4 rounded-xl border border-ink-100 text-sm font-bold text-ink-700 flex items-center hover:bg-ink-50"
         >
           업체 전체보기
         </Link>
       </div>
 
-      <div className="grid grid-cols-4 gap-4 mb-5">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-5">
         <StatCard label="등록 업체" value={stats.totalBusinesses} sub={`활성 ${stats.activeBusinesses} · 정지 ${stats.suspendedBusinesses}`} />
         <StatCard label="오늘 전체 예약" value={stats.todayReservationsTotal} />
         <StatCard label="전체 승인 대기" value={stats.pendingApprovalTotal} accent="amber" />
@@ -41,7 +41,7 @@ export default async function OwnerDashboardPage() {
       <div className="rounded-2xl border border-ink-100 bg-white divide-y divide-ink-100 overflow-hidden">
         {recent.length === 0 && <p className="p-8 text-center text-ink-400 text-sm">등록된 업체가 없어요.</p>}
         {recent.map((b) => (
-          <div key={b.id} className="flex items-center gap-4 px-5 py-4">
+          <div key={b.id} className="flex items-center gap-3 md:gap-4 px-4 md:px-5 py-4">
             <Avatar color={b.heroColor} size={44} label={b.name} />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
