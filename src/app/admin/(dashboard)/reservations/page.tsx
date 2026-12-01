@@ -114,5 +114,17 @@ function RowActions({ status, id }: { status: ReservationStatus; id: string }) {
         <ReservationActionButton reservationId={id} status="CANCELED" label="취소" variant="ghost" confirmMessage="예약을 취소할까요?" />
       </div>
     );
+  if (status === "COMPLETED")
+    return (
+      <div className="flex gap-1">
+        <ReservationActionButton
+          reservationId={id}
+          status="CANCELED"
+          label="취소"
+          variant="ghost"
+          confirmMessage="이미 완료된 예약이에요. 그래도 취소할까요?"
+        />
+      </div>
+    );
   return null;
 }

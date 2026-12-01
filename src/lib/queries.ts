@@ -1,4 +1,5 @@
 import { db, newId, withTransaction } from "./db";
+import { kstDateKey } from "./format";
 
 export type Business = {
   id: string;
@@ -366,6 +367,18 @@ export async function createPet(data: Omit<Pet, "id">): Promise<Pet> {
 }
 
 // ---------- Reservations ----------
+/** 같은 고객이 같은 시각에 이미 잡아 둔(취소되지 않은) 예약이 있는지 */
+export async function hasActiveReservationAt(customerId: string, scheduledAt: string) {
+  const row = await db
+    .prepare(
+      `SELECT id FROM reservations
+       WHERE customer_id = ? AND status <> 'CANCELED' AND scheduled_at::timestamptz = ?::timestamptz
+       LIMIT 1`
+    )
+    .get(customerId, scheduledAt);
+  return !!row;
+}
+
 export async function createReservation(data: {
   businessId: string;
   customerId: string;
@@ -623,17 +636,17 @@ export async function listCustomersForBusiness(businessId: string): Promise<Cust
 
 // ---------- Dashboard ----------
 export async function getBusinessDashboard(businessId: string) {
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = kstDateKey(new Date());
   const all = await listReservationsByBusiness(businessId);
-  const todays = all.filter((r) => r.scheduledAt.slice(0, 10) === todayStr && r.status !== "CANCELED");
+  const todays = all.filter((r) => kstDateKey(r.scheduledAt) === todayStr && r.status !== "CANCELED");
   const completedToday = todays.filter((r) => r.status === "COMPLETED");
   const remainingToday = todays.filter((r) => r.status !== "COMPLETED");
   const pending = all.filter((r) => r.status === "PENDING_APPROVAL");
 
   const stays = await listStaysByBusiness(businessId);
   const activeStays = stays.filter((s) => s.status === "CHECKED_IN");
-  const checkInToday = stays.filter((s) => s.checkIn.slice(0, 10) === todayStr).length;
-  const checkOutToday = stays.filter((s) => s.checkOut.slice(0, 10) === todayStr).length;
+  const checkInToday = stays.filter((s) => kstDateKey(s.checkIn) === todayStr).length;
+  const checkOutToday = stays.filter((s) => kstDateKey(s.checkOut) === todayStr).length;
 
   const unreadThreads = await countUnreadThreads(businessId, "BUSINESS");
   const oldestUnreadMin = await oldestUnreadThreadMinutesAgo(businessId);
@@ -669,11 +682,11 @@ export type BusinessWithStats = Business & {
 
 export async function listBusinessesWithStats(): Promise<BusinessWithStats[]> {
   const businesses = await listAllBusinesses();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = kstDateKey(new Date());
   const result: BusinessWithStats[] = [];
   for (const b of businesses) {
     const reservations = await listReservationsByBusiness(b.id);
-    const todays = reservations.filter((r) => r.scheduledAt.slice(0, 10) === todayStr && r.status !== "CANCELED");
+    const todays = reservations.filter((r) => kstDateKey(r.scheduledAt) === todayStr && r.status !== "CANCELED");
     const pending = reservations.filter((r) => r.status === "PENDING_APPROVAL");
     result.push({
       ...b,
