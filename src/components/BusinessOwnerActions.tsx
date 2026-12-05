@@ -35,7 +35,7 @@ export function BusinessOwnerActions({ businessId, status }: { businessId: strin
       <button
         onClick={toggleStatus}
         disabled={loading}
-        className={`px-3 py-1.5 rounded-lg text-[12px] font-bold transition disabled:opacity-50 ${
+        className={`px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap transition disabled:opacity-50 ${
           status === "ACTIVE" ? "bg-amber-50 text-amber-600 hover:bg-amber-100" : "bg-mint-500/10 text-mint-500 hover:bg-mint-500/20"
         }`}
       >
@@ -44,7 +44,7 @@ export function BusinessOwnerActions({ businessId, status }: { businessId: strin
       <button
         onClick={remove}
         disabled={loading}
-        className="px-3 py-1.5 rounded-lg text-[12px] font-bold bg-ink-100 text-ink-500 hover:bg-ink-200 transition disabled:opacity-50"
+        className="px-3 py-1.5 rounded-lg text-[12px] font-bold whitespace-nowrap bg-ink-100 text-ink-500 hover:bg-ink-200 transition disabled:opacity-50"
       >
         삭제
       </button>

@@ -57,7 +57,53 @@ export function AdminSidebar({ businessName, pendingCount, chatCount }: { busine
   const badge: Record<string, number> = { "/admin/reservations": pendingCount, "/admin/chat": chatCount };
 
   return (
-    <aside className="w-60 shrink-0 border-r border-ink-100 min-h-dvh flex flex-col bg-white">
+    <>
+    {/* 모바일: 상단 바 */}
+    <header className="md:hidden sticky top-0 z-30 h-14 flex items-center gap-2 px-4 bg-white border-b border-ink-100">
+      <div className="w-7 h-7 rounded-lg bg-purple-500 flex items-center justify-center shrink-0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="white">
+          <circle cx="5.5" cy="9" r="2.3" />
+          <circle cx="10.5" cy="5.5" r="2.3" />
+          <circle cx="15.5" cy="5.5" r="2.3" />
+          <circle cx="19" cy="10.5" r="2.1" />
+          <path d="M12 11.2c-3 0-6.2 2.3-6.2 5.3 0 1.9 1.6 3.3 3.6 3.3 1.1 0 1.8-.4 2.6-.4s1.5.4 2.6.4c2 0 3.6-1.4 3.6-3.3 0-3-3.2-5.3-6.2-5.3z" />
+        </svg>
+      </div>
+      <span className="font-extrabold text-[14px] truncate flex-1">{businessName}</span>
+      <Link href="/" className="text-[12px] font-bold text-purple-600 whitespace-nowrap px-2 py-1.5">
+        고객 화면
+      </Link>
+      <button onClick={logout} className="text-[12px] font-bold text-ink-400 whitespace-nowrap px-2 py-1.5">
+        로그아웃
+      </button>
+    </header>
+
+    {/* 모바일: 하단 탭 */}
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-ink-100 grid grid-cols-4 pb-[env(safe-area-inset-bottom)]">
+      {navItems.map((item) => {
+        const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
+        const count = badge[item.href];
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`relative flex flex-col items-center justify-center gap-1 h-16 text-[11px] font-bold ${
+              active ? "text-purple-700" : "text-ink-400"
+            }`}
+          >
+            <Icon name={item.icon} />
+            {item.label}
+            {!!count && (
+              <span className="absolute top-2 left-1/2 ml-2 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-500 text-white text-[10px] leading-[18px] text-center">
+                {count}
+              </span>
+            )}
+          </Link>
+        );
+      })}
+    </nav>
+
+    <aside className="hidden md:flex w-60 shrink-0 border-r border-ink-100 min-h-dvh flex-col bg-white">
       <div className="h-16 flex items-center gap-2 px-5 border-b border-ink-100">
         <div className="w-8 h-8 rounded-xl bg-purple-500 flex items-center justify-center">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="white">
@@ -114,5 +160,6 @@ export function AdminSidebar({ businessName, pendingCount, chatCount }: { busine
         </button>
       </div>
     </aside>
+    </>
   );
 }

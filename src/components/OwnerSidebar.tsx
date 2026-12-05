@@ -39,7 +39,44 @@ export function OwnerSidebar() {
   }
 
   return (
-    <aside className="w-60 shrink-0 border-r border-white/10 min-h-dvh flex flex-col bg-ink-900 text-white">
+    <>
+    {/* 모바일: 상단 바 */}
+    <header className="md:hidden sticky top-0 z-30 h-14 flex items-center gap-2 px-4 bg-ink-900 text-white">
+      <div className="w-7 h-7 rounded-lg bg-white flex items-center justify-center shrink-0">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#16151c">
+          <circle cx="5.5" cy="9" r="2.3" />
+          <circle cx="10.5" cy="5.5" r="2.3" />
+          <circle cx="15.5" cy="5.5" r="2.3" />
+          <circle cx="19" cy="10.5" r="2.1" />
+          <path d="M12 11.2c-3 0-6.2 2.3-6.2 5.3 0 1.9 1.6 3.3 3.6 3.3 1.1 0 1.8-.4 2.6-.4s1.5.4 2.6.4c2 0 3.6-1.4 3.6-3.3 0-3-3.2-5.3-6.2-5.3z" />
+        </svg>
+      </div>
+      <span className="font-extrabold text-[14px] flex-1">최고관리자</span>
+      <button onClick={logout} className="text-[12px] font-bold text-white/50 whitespace-nowrap px-2 py-1.5">
+        로그아웃
+      </button>
+    </header>
+
+    {/* 모바일: 하단 탭 */}
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-ink-900 border-t border-white/10 grid grid-cols-2 pb-[env(safe-area-inset-bottom)]">
+      {navItems.map((item) => {
+        const active = item.href === "/owner" ? pathname === "/owner" : pathname.startsWith(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`flex flex-col items-center justify-center gap-1 h-16 text-[11px] font-bold ${
+              active ? "text-white" : "text-white/40"
+            }`}
+          >
+            <Icon name={item.icon} />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
+
+    <aside className="hidden md:flex w-60 shrink-0 border-r border-white/10 min-h-dvh flex-col bg-ink-900 text-white">
       <div className="h-16 flex items-center gap-2 px-5 border-b border-white/10">
         <div className="w-8 h-8 rounded-xl bg-white flex items-center justify-center">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="#16151c">
@@ -77,5 +114,6 @@ export function OwnerSidebar() {
         </button>
       </div>
     </aside>
+    </>
   );
 }

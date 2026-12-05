@@ -24,15 +24,28 @@ export function reservationStatusStyle(status: string) {
   return statusStyle[status] ?? "bg-ink-100 text-ink-500";
 }
 
+// 모든 날짜/시간은 한국 시간(Asia/Seoul, UTC+9, 서머타임 없음) 기준으로 표시한다.
+// 서버(Vercel 등)는 보통 UTC로 돌기 때문에 Date#getHours() 같은 로컬 시간 함수를 쓰면 9시간 어긋난다.
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+
+function toKst(iso: string | Date) {
+  return new Date(new Date(iso).getTime() + KST_OFFSET_MS);
+}
+
+/** 한국 시간 기준 날짜 키 (YYYY-MM-DD) */
+export function kstDateKey(iso: string | Date) {
+  return toKst(iso).toISOString().slice(0, 10);
+}
+
 export function formatDateKo(iso: string) {
-  const d = new Date(iso);
+  const d = toKst(iso);
   const days = ["일", "월", "화", "수", "목", "금", "토"];
-  return `${d.getMonth() + 1}월 ${d.getDate()}일 (${days[d.getDay()]})`;
+  return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 (${days[d.getUTCDay()]})`;
 }
 
 export function formatTime(iso: string) {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const d = toKst(iso);
+  return `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
 }
 
 export function formatDateTimeKo(iso: string) {
