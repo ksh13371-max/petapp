@@ -11,6 +11,7 @@ import {
 } from "@/lib/queries";
 import { won } from "@/lib/format";
 import { PawAvatar } from "@/components/Avatar";
+import { HeroGallery } from "@/components/HeroGallery";
 import { ChatStartButton } from "@/components/ChatStartButton";
 import { parseCategories, categoryLabel, categoryBadgeStyle } from "@/lib/categories";
 
@@ -41,14 +42,13 @@ export default async function BusinessDetailPage({ params, searchParams }: PageP
 
   return (
     <div className="pb-24">
-      <div className="relative h-56 flex items-center justify-center" style={{ background: business.heroColor }}>
-        <PawAvatar color="rgba(255,255,255,0.35)" size={80} />
-        <Link href="/" className="absolute top-3 left-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center">
+      <div className="relative h-56 overflow-hidden">
+        <HeroGallery images={images.map((img) => img.url)} heroColor={business.heroColor} alt={business.name} />
+        <Link href="/" className="absolute z-10 top-3 left-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
             <path d="M15 5 8 12l7 7" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </Link>
-        <span className="absolute bottom-3 right-3 text-xs font-bold bg-black/30 text-white px-2 py-1 rounded-full">1 / 8</span>
       </div>
 
       <div className="px-4 pt-4">
@@ -194,7 +194,7 @@ export default async function BusinessDetailPage({ params, searchParams }: PageP
 
       <div className="fixed bottom-0 inset-x-0 max-w-md mx-auto bg-white border-t border-ink-100 p-3 flex items-center gap-3">
         <div>
-          <p className="text-xs text-ink-400">목욕 기준</p>
+          <p className="text-xs text-ink-400">최저 금액</p>
           <p className="font-extrabold">{won(minPrice)}~</p>
         </div>
         <Link
