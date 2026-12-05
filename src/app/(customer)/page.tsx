@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getCustomerSession } from "@/lib/auth";
-import { listBusinesses, listBusinessesByCategory, listServicesByBusiness, getNextReservationForCustomer } from "@/lib/queries";
+import { listBusinesses, listBusinessesByCategory, listServicesByBusiness, listImagesByBusiness, getNextReservationForCustomer } from "@/lib/queries";
 import { formatDateKo, formatTime, reservationStatusLabel } from "@/lib/format";
 import { BusinessCard } from "@/components/BusinessCard";
 import { CATEGORIES, type CategoryCode } from "@/lib/categories";
@@ -16,7 +16,8 @@ export default async function CustomerHomePage({ searchParams }: PageProps<"/">)
     businesses.map(async (b) => {
       const services = await listServicesByBusiness(b.id);
       const minPrice = services.length > 0 ? Math.min(...services.map((s) => s.price)) : 0;
-      return { b, minPrice };
+      const images = await listImagesByBusiness(b.id);
+      return { b, minPrice, coverUrl: images[0]?.url };
     })
   );
 
@@ -125,7 +126,7 @@ export default async function CustomerHomePage({ searchParams }: PageProps<"/">)
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
-            {businessCards.map(({ b, minPrice }) => (
+            {businessCards.map(({ b, minPrice, coverUrl }) => (
               <BusinessCard
                 key={b.id}
                 id={b.id}
@@ -135,6 +136,7 @@ export default async function CustomerHomePage({ searchParams }: PageProps<"/">)
                 reviewCount={b.reviewCount}
                 district={b.district}
                 minPrice={minPrice}
+                coverUrl={coverUrl}
               />
             ))}
           </div>

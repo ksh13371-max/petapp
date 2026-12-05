@@ -14,6 +14,7 @@ export function BusinessCard({
   district,
   minPrice,
   description,
+  coverUrl,
 }: {
   id: string;
   name: string;
@@ -23,12 +24,18 @@ export function BusinessCard({
   district: string;
   minPrice: number;
   description?: string;
+  coverUrl?: string;
 }) {
   const [liked, setLiked] = useState(false);
   return (
     <Link href={`/business/${id}`} className="block rounded-2xl overflow-hidden border border-ink-100 hover:shadow-md transition">
       <div className="relative h-32 flex items-center justify-center" style={{ background: heroColor }}>
-        <PawAvatar color="rgba(255,255,255,0.35)" size={56} />
+        {coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={coverUrl} alt={name} className="absolute inset-0 w-full h-full object-cover" />
+        ) : (
+          <PawAvatar color="rgba(255,255,255,0.35)" size={56} />
+        )}
         <button
           onClick={(e) => {
             e.preventDefault();
