@@ -52,7 +52,7 @@ export default async function CustomerHomePage({ searchParams }: PageProps<"/">)
         </div>
       </div>
 
-      <div className="px-4 grid grid-cols-4 gap-2 mb-6">
+      <div className="px-4 grid grid-cols-5 gap-1 mb-6">
         {CATEGORIES.map((c) => {
           const active = activeCategory === c.code;
           return (
