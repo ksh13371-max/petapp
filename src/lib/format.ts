@@ -16,7 +16,11 @@ const statusStyle: Record<string, string> = {
   CANCELED: "bg-ink-100 text-ink-400",
 };
 
-export function reservationStatusLabel(status: string) {
+export function reservationStatusLabel(status: string, canceledBy?: string | null) {
+  if (status === "CANCELED") {
+    if (canceledBy === "CUSTOMER") return "고객 취소";
+    if (canceledBy === "BUSINESS" || canceledBy === "ADMIN") return "업체 취소";
+  }
   return statusLabel[status] ?? status;
 }
 
@@ -62,4 +66,16 @@ export function relativeMinutes(min: number) {
   const h = Math.floor(min / 60);
   if (h < 24) return `${h}시간 전`;
   return `${Math.floor(h / 24)}일 전`;
+}
+
+/** 한국 시간 기준 하루 중 몇 분째인지 (예: 10:30 → 630) */
+export function kstMinutesOfDay(iso: string | Date) {
+  const d = toKst(iso);
+  return d.getUTCHours() * 60 + d.getUTCMinutes();
+}
+
+/** "10:00" 같은 문자열 → 하루 중 몇 분째 */
+export function hhmmToMinutes(hhmm: string) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
 }

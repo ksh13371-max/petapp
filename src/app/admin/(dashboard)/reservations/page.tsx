@@ -80,6 +80,11 @@ export default async function AdminReservationsPage({ searchParams }: PageProps<
               <div className="min-w-0">
                 <p className="truncate">{r.serviceName}</p>
                 {options.length > 0 && <p className="text-xs text-ink-400 truncate">+{options.map((o) => o.name).join(", ")}</p>}
+                {r.requestNote && (
+                  <p className="text-xs text-ink-500 mt-0.5 break-words" title={r.requestNote}>
+                    요청: {r.requestNote}
+                  </p>
+                )}
               </div>
               <div className="text-sm text-ink-700">
                 {formatDateKo(r.scheduledAt)} {formatTime(r.scheduledAt)}
@@ -89,7 +94,7 @@ export default async function AdminReservationsPage({ searchParams }: PageProps<
               </div>
               <div className="flex items-center justify-between md:justify-end gap-2 pl-[50px] md:pl-0">
                 <span className={`text-[11px] font-bold px-2 py-1 rounded-full ${reservationStatusStyle(r.status)}`}>
-                  {reservationStatusLabel(r.status)}
+                  {reservationStatusLabel(r.status, r.canceledBy)}
                 </span>
                 <RowActions status={r.status} id={r.id} />
               </div>

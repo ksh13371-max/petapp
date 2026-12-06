@@ -23,13 +23,22 @@ export function ReservationActionButton({
   async function handle() {
     if (confirmMessage && !window.confirm(confirmMessage)) return;
     setLoading(true);
-    await fetch(`/api/reservations/${reservationId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status }),
-    });
-    setLoading(false);
-    router.refresh();
+    try {
+      const res = await fetch(`/api/reservations/${reservationId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        window.alert(data.error ?? "처리하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      }
+    } catch {
+      window.alert("인터넷 연결을 확인하고 다시 시도해 주세요.");
+    } finally {
+      setLoading(false);
+      router.refresh();
+    }
   }
 
   const styles =

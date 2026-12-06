@@ -290,6 +290,7 @@ async function runInitSchema() {
 
     ALTER TABLE businesses ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE';
     ALTER TABLE businesses ADD COLUMN IF NOT EXISTS deposit_price INTEGER NOT NULL DEFAULT 20000;
+    ALTER TABLE reservations ADD COLUMN IF NOT EXISTS canceled_by TEXT;
   `);
 
   // 배너 테이블이 처음 만들어질 때만 해피독 미용실 샘플 배너를 넣는다 (이후 관리자가 지워도 다시 생기지 않음).
