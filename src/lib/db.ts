@@ -269,6 +269,21 @@ async function runInitSchema() {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS media_files (
+      id TEXT PRIMARY KEY,
+      content_type TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      complete INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS media_chunks (
+      file_id TEXT NOT NULL REFERENCES media_files(id) ON DELETE CASCADE,
+      idx INTEGER NOT NULL,
+      data BYTEA NOT NULL,
+      PRIMARY KEY (file_id, idx)
+    );
+
     CREATE INDEX IF NOT EXISTS idx_reservations_business ON reservations(business_id);
     CREATE INDEX IF NOT EXISTS idx_reservations_customer ON reservations(customer_id);
     CREATE INDEX IF NOT EXISTS idx_chat_messages_thread ON chat_messages(thread_id);
