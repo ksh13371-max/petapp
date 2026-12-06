@@ -105,6 +105,9 @@ export async function withTransaction<T>(fn: (tx: Db) => Promise<T>): Promise<T>
 }
 
 async function runInitSchema() {
+  const bannerCheck = await pool.query(`SELECT to_regclass('public.home_banners') AS t`);
+  const bannersExisted = bannerCheck.rows[0]?.t != null;
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS businesses (
       id TEXT PRIMARY KEY,
@@ -254,6 +257,18 @@ async function runInitSchema() {
       created_at TEXT NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS home_banners (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL DEFAULT '',
+      subtitle TEXT NOT NULL DEFAULT '',
+      media_type TEXT NOT NULL DEFAULT 'IMAGE',
+      media_url TEXT NOT NULL,
+      business_id TEXT REFERENCES businesses(id) ON DELETE SET NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_reservations_business ON reservations(business_id);
     CREATE INDEX IF NOT EXISTS idx_reservations_customer ON reservations(customer_id);
     CREATE INDEX IF NOT EXISTS idx_chat_messages_thread ON chat_messages(thread_id);
@@ -261,6 +276,29 @@ async function runInitSchema() {
     ALTER TABLE businesses ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'ACTIVE';
     ALTER TABLE businesses ADD COLUMN IF NOT EXISTS deposit_price INTEGER NOT NULL DEFAULT 20000;
   `);
+
+  // 배너 테이블이 처음 만들어질 때만 해피독 미용실 샘플 배너를 넣는다 (이후 관리자가 지워도 다시 생기지 않음).
+  if (!bannersExisted) await seedSampleBanners();
+}
+
+const SAMPLE_BANNER_IMG = (id: string) => `https://images.unsplash.com/${id}?w=1200&q=80&auto=format&fit=crop`;
+const SAMPLE_BANNERS = [
+  { id: "banner_sample_1", title: "우리 아이 첫 미용, 해피독에서", subtitle: "해피독 미용실 · 강남구 역삼동", img: "photo-1561037404-61cd46aa615b" },
+  { id: "banner_sample_2", title: "보송보송 목욕 + 위생미용", subtitle: "해피독 미용실 지금 예약하기", img: "photo-1588943211346-0908a1fb0b01" },
+  { id: "banner_sample_3", title: "스타일 컷도 해피독에 맡겨주세요", subtitle: "1:1 상담 후 맞춤 미용", img: "photo-1537151608828-ea2b11777ee8" },
+];
+
+async function seedSampleBanners() {
+  const { rows } = await pool.query(`SELECT id FROM businesses WHERE name = '해피독 미용실' ORDER BY created_at ASC LIMIT 1`);
+  const businessId = (rows[0]?.id as string | undefined) ?? null;
+  const now = new Date().toISOString();
+  for (const [i, b] of SAMPLE_BANNERS.entries()) {
+    await pool.query(
+      `INSERT INTO home_banners (id, title, subtitle, media_type, media_url, business_id, sort_order, active, created_at)
+       VALUES ($1, $2, $3, 'IMAGE', $4, $5, $6, 1, $7) ON CONFLICT (id) DO NOTHING`,
+      [b.id, b.title, b.subtitle, SAMPLE_BANNER_IMG(b.img), businessId, i, now]
+    );
+  }
 }
 
 declare global {

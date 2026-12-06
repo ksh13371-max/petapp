@@ -744,3 +744,78 @@ export async function getPlatformStats() {
     pendingApprovalTotal: businesses.reduce((sum, b) => sum + b.pendingApprovalCount, 0),
   };
 }
+
+// ---------- Home banners (홈 롤링 배너 광고) ----------
+export type BannerMediaType = "IMAGE" | "VIDEO" | "YOUTUBE";
+export type HomeBanner = {
+  id: string;
+  title: string;
+  subtitle: string;
+  mediaType: BannerMediaType;
+  mediaUrl: string;
+  businessId: string | null;
+  sortOrder: number;
+  active: number;
+  createdAt: string;
+};
+export type HomeBannerWithBusiness = HomeBanner & { businessName: string | null };
+
+export async function listActiveBanners(): Promise<HomeBanner[]> {
+  return db
+    .prepare(
+      `SELECT hb.* FROM home_banners hb
+       LEFT JOIN businesses b ON b.id = hb.business_id
+       WHERE hb.active = 1 AND (hb.business_id IS NULL OR b.status = 'ACTIVE')
+       ORDER BY hb.sort_order ASC, hb.created_at ASC`
+    )
+    .all();
+}
+
+export async function listAllBanners(): Promise<HomeBannerWithBusiness[]> {
+  return db
+    .prepare(
+      `SELECT hb.*, b.name AS business_name FROM home_banners hb
+       LEFT JOIN businesses b ON b.id = hb.business_id
+       ORDER BY hb.sort_order ASC, hb.created_at ASC`
+    )
+    .all();
+}
+
+export async function createBanner(data: {
+  title: string;
+  subtitle: string;
+  mediaType: BannerMediaType;
+  mediaUrl: string;
+  businessId: string | null;
+}): Promise<HomeBanner> {
+  const id = newId("banner");
+  const max = await db.prepare(`SELECT COALESCE(MAX(sort_order), -1) AS m FROM home_banners`).get();
+  await db
+    .prepare(
+      `INSERT INTO home_banners (id, title, subtitle, media_type, media_url, business_id, sort_order, active, created_at)
+       VALUES (@id, @title, @subtitle, @mediaType, @mediaUrl, @businessId, @sortOrder, 1, @createdAt)`
+    )
+    .run({ ...data, id, sortOrder: Number(max?.m ?? -1) + 1, createdAt: new Date().toISOString() });
+  return db.prepare(`SELECT * FROM home_banners WHERE id = ?`).get(id);
+}
+
+export async function setBannerActive(id: string, active: boolean): Promise<void> {
+  await db.prepare(`UPDATE home_banners SET active = ? WHERE id = ?`).run(active ? 1 : 0, id);
+}
+
+export async function moveBanner(id: string, direction: "up" | "down"): Promise<void> {
+  await withTransaction(async (tx) => {
+    const all: { id: string }[] = await tx.prepare(`SELECT id FROM home_banners ORDER BY sort_order ASC, created_at ASC`).all();
+    const idx = all.findIndex((b) => b.id === id);
+    const swap = direction === "up" ? idx - 1 : idx + 1;
+    if (idx < 0 || swap < 0 || swap >= all.length) return;
+    [all[idx], all[swap]] = [all[swap], all[idx]];
+    for (const [i, b] of all.entries()) {
+      await tx.prepare(`UPDATE home_banners SET sort_order = ? WHERE id = ?`).run(i, b.id);
+    }
+  });
+}
+
+export async function deleteBanner(id: string): Promise<void> {
+  await db.prepare(`DELETE FROM home_banners WHERE id = ?`).run(id);
+}

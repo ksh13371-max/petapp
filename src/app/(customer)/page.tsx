@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getCustomerSession } from "@/lib/auth";
-import { listBusinesses, listBusinessesByCategory, listServicesByBusiness, listImagesByBusiness, getNextReservationForCustomer } from "@/lib/queries";
+import { listBusinesses, listBusinessesByCategory, listServicesByBusiness, listImagesByBusiness, getNextReservationForCustomer, listActiveBanners } from "@/lib/queries";
+import { HomeBannerCarousel } from "@/components/HomeBannerCarousel";
 import { formatDateKo, formatTime, reservationStatusLabel } from "@/lib/format";
 import { BusinessCard } from "@/components/BusinessCard";
 import { CATEGORIES, type CategoryCode } from "@/lib/categories";
@@ -11,6 +12,7 @@ export default async function CustomerHomePage({ searchParams }: PageProps<"/">)
   const activeCategory = typeof category === "string" ? (category as CategoryCode) : undefined;
 
   const businesses = activeCategory ? await listBusinessesByCategory(activeCategory) : await listBusinesses();
+  const banners = await listActiveBanners();
   const nextReservation = session ? await getNextReservationForCustomer(session.sub) : undefined;
   const businessCards = await Promise.all(
     businesses.map(async (b) => {
@@ -51,6 +53,21 @@ export default async function CustomerHomePage({ searchParams }: PageProps<"/">)
           사업장 · 견종 · 지역 검색
         </div>
       </div>
+
+      {banners.length > 0 && (
+        <div className="px-4 mb-2">
+          <HomeBannerCarousel
+            slides={banners.map((b) => ({
+              id: b.id,
+              title: b.title,
+              subtitle: b.subtitle,
+              mediaType: b.mediaType,
+              mediaUrl: b.mediaUrl,
+              businessId: b.businessId,
+            }))}
+          />
+        </div>
+      )}
 
       <div className="px-4 grid grid-cols-5 gap-1 mb-6">
         {CATEGORIES.map((c) => {
