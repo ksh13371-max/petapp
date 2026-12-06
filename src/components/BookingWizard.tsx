@@ -19,12 +19,16 @@ function dayLabel(d: Date) {
 }
 
 function buildTimeSlots(openTime: string, closeTime: string, date: Date) {
-  const [openH] = openTime.split(":").map(Number);
-  const [closeH] = closeTime.split(":").map(Number);
+  const toMin = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return (h || 0) * 60 + (m || 0);
+  };
+  const openMin = toMin(openTime);
+  const closeMin = toMin(closeTime);
   const slots: string[] = [];
-  for (let h = openH; h < closeH; h++) {
-    slots.push(`${String(h).padStart(2, "0")}:00`);
-    slots.push(`${String(h).padStart(2, "0")}:30`);
+  // 30분 단위, 영업 시작 시각 이후 ~ 마감 시각 전까지
+  for (let t = Math.ceil(openMin / 30) * 30; t < closeMin; t += 30) {
+    slots.push(`${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`);
   }
   const now = new Date();
   const isToday = date.toDateString() === now.toDateString();
@@ -78,6 +82,8 @@ export function BookingWizard({
   const selectedOptions = options.filter((o) => optionIds.includes(o.id));
   const totalPrice = (selectedService?.price ?? 0) + selectedOptions.reduce((sum, o) => sum + o.price, 0);
   const timeSlots = buildTimeSlots(business.openTime, business.closeTime, selectedDate);
+  // 예약금은 총 금액을 넘지 않게 (서버도 같은 규칙으로 저장)
+  const depositPrice = Math.min(business.depositPrice, totalPrice);
 
   async function saveNewPet() {
     if (!newPet.name || !newPet.breed) return;
@@ -128,7 +134,7 @@ export function BookingWizard({
   return (
     <div className="flex flex-col min-h-dvh">
       <TopBar
-        title="미용 예약"
+        title="예약하기"
         onBack={() => (step > 1 ? setStep(step - 1) : router.back())}
       />
 
@@ -344,11 +350,11 @@ export function BookingWizard({
               ))}
               <div className="h-px bg-ink-100 my-2" />
               <Row label="총 금액" value={won(totalPrice)} bold />
-              <Row label="예약금 (현장 잔금 결제)" value={won(business.depositPrice)} />
+              <Row label="예약금 (현장 잔금 결제)" value={won(depositPrice)} />
             </div>
 
             <p className="text-xs text-ink-400 leading-relaxed">
-              예약금 {won(business.depositPrice)}은 결제 즉시 차감되며, 노쇼/당일 취소 시 환불되지 않아요. 나머지 금액은 방문 후 현장에서 결제합니다.
+              예약금 {won(depositPrice)}은 결제 즉시 차감되며, 노쇼/당일 취소 시 환불되지 않아요. 나머지 금액은 방문 후 현장에서 결제합니다.
             </p>
             {error && <p className="text-brand-600 text-sm">{error}</p>}
           </div>
@@ -376,7 +382,7 @@ export function BookingWizard({
             disabled={submitting}
             className="flex-1 h-12 rounded-2xl bg-brand-500 text-white font-bold disabled:opacity-60"
           >
-            {submitting ? "처리 중..." : `${won(business.depositPrice)} 결제하고 예약하기`}
+            {submitting ? "처리 중..." : `${won(depositPrice)} 결제하고 예약하기`}
           </button>
         )}
       </div>

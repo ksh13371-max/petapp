@@ -83,6 +83,8 @@ export type Reservation = {
   depositPaid: number;
   createdAt: string;
   completedAt: string | null;
+  /** 누가 취소했는지: CUSTOMER(고객 취소) / BUSINESS(업체 거절·취소) / ADMIN. 예전 데이터는 null */
+  canceledBy: "CUSTOMER" | "BUSINESS" | "ADMIN" | null;
 };
 
 export type ChatThread = {
@@ -519,10 +521,52 @@ export async function getNextReservationForCustomer(customerId: string): Promise
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))[0];
 }
 
-export async function updateReservationStatus(id: string, status: ReservationStatus) {
+/** 예약 상태가 바뀔 수 있는 방향. 취소된 예약은 다시 살릴 수 없다. */
+const ALLOWED_TRANSITIONS: Record<ReservationStatus, ReservationStatus[]> = {
+  PENDING_APPROVAL: ["CONFIRMED", "CANCELED"],
+  CONFIRMED: ["COMPLETED", "CANCELED"],
+  COMPLETED: ["CANCELED"],
+  CANCELED: [],
+};
+
+export function canTransition(from: ReservationStatus, to: ReservationStatus) {
+  return ALLOWED_TRANSITIONS[from]?.includes(to) ?? false;
+}
+
+/**
+ * 예약 상태를 바꾼다. 다른 요청이 먼저 상태를 바꿨다면(동시에 두 번 누른 경우 등) 바꾸지 않고 undefined 를 돌려준다.
+ */
+export async function updateReservationStatus(
+  id: string,
+  fromStatus: ReservationStatus,
+  status: ReservationStatus,
+  canceledBy: Reservation["canceledBy"] = null
+) {
   const completedAt = status === "COMPLETED" ? new Date().toISOString() : null;
-  await db.prepare(`UPDATE reservations SET status = ?, completed_at = ? WHERE id = ?`).run(status, completedAt, id);
+  const { changes } = await db
+    .prepare(
+      `UPDATE reservations SET status = ?, completed_at = COALESCE(?, completed_at), canceled_by = ? WHERE id = ? AND status = ?`
+    )
+    .run(status, completedAt, status === "CANCELED" ? canceledBy : null, id, fromStatus);
+  if (changes === 0) return undefined;
   return getReservationById(id);
+}
+
+/** 채팅방 상단에 보여줄 예약: 다가오는 진행 중 예약 → 없으면 가장 최근에 신청한 예약 */
+export async function getReservationForThread(businessId: string, customerId: string): Promise<Reservation | undefined> {
+  const nowIso = new Date().toISOString();
+  const upcoming: Reservation | undefined = await db
+    .prepare(
+      `SELECT * FROM reservations
+       WHERE business_id = ? AND customer_id = ? AND status IN ('PENDING_APPROVAL', 'CONFIRMED')
+         AND scheduled_at::timestamptz >= ?::timestamptz
+       ORDER BY scheduled_at::timestamptz ASC LIMIT 1`
+    )
+    .get(businessId, customerId, nowIso);
+  if (upcoming) return upcoming;
+  return db
+    .prepare(`SELECT * FROM reservations WHERE business_id = ? AND customer_id = ? ORDER BY created_at DESC LIMIT 1`)
+    .get(businessId, customerId);
 }
 
 // ---------- Stays ----------

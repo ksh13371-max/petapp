@@ -7,7 +7,8 @@ import { PawAvatar } from "@/components/Avatar";
 import { TopBar } from "@/components/TopBar";
 import { ReservationActionButton } from "@/components/ReservationActionButton";
 
-export default async function CustomerReservationsPage() {
+export default async function CustomerReservationsPage({ searchParams }: PageProps<"/reservations">) {
+  const { created } = await searchParams;
   const session = await getCustomerSession();
   if (!session) redirect("/login");
 
@@ -18,6 +19,11 @@ export default async function CustomerReservationsPage() {
     <div>
       <TopBar title="예약 내역" />
       <div className="px-4 py-4 flex flex-col gap-3">
+        {created === "1" && (
+          <div className="rounded-2xl bg-mint-500/10 text-mint-500 text-sm font-bold px-4 py-3">
+            예약 신청이 접수됐어요! 업체가 확인하면 채팅으로 알려드릴게요.
+          </div>
+        )}
         {reservations.length === 0 && (
           <div className="py-20 text-center text-ink-400 text-sm">
             예약 내역이 없어요.
@@ -34,7 +40,7 @@ export default async function CustomerReservationsPage() {
             <div key={r.id} className="rounded-2xl border border-ink-100 p-4">
               <div className="flex items-center justify-between mb-3">
                 <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${reservationStatusStyle(r.status)}`}>
-                  {reservationStatusLabel(r.status)}
+                  {reservationStatusLabel(r.status, r.canceledBy)}
                 </span>
                 <span className="text-xs text-ink-400">{formatDateKo(r.scheduledAt)} {formatTime(r.scheduledAt)}</span>
               </div>

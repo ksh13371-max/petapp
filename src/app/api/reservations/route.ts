@@ -10,13 +10,13 @@ import {
   sendMessage,
   hasActiveReservationAt,
 } from "@/lib/queries";
-import { formatDateTimeKo } from "@/lib/format";
+import { formatDateTimeKo, hhmmToMinutes, kstMinutesOfDay } from "@/lib/format";
 
 export async function POST(request: Request) {
   const session = await getCustomerSession();
   if (!session) return NextResponse.json({ error: "로그인이 필요합니다." }, { status: 401 });
 
-  const body = await request.json();
+  const body = await request.json().catch(() => ({}));
   const { petId, serviceMenuId, scheduledAt, requestNote, optionIds, staffName } = body as {
     petId: string;
     serviceMenuId: string;
@@ -41,11 +41,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "잘못된 요청입니다." }, { status: 400 });
   }
 
+  const business = await getBusinessById(service.businessId);
+  if (!business || business.status !== "ACTIVE") {
+    return NextResponse.json({ error: "지금은 예약을 받지 않는 업체예요." }, { status: 400 });
+  }
+
+  // 영업시간(한국 시간) 안에서만 예약할 수 있다.
+  const minute = kstMinutesOfDay(scheduledIso);
+  if (minute < hhmmToMinutes(business.openTime) || minute >= hhmmToMinutes(business.closeTime)) {
+    return NextResponse.json(
+      { error: `영업시간(${business.openTime}~${business.closeTime}) 안에서 예약해 주세요.` },
+      { status: 400 }
+    );
+  }
+
   if (await hasActiveReservationAt(session.sub, scheduledIso)) {
     return NextResponse.json({ error: "같은 시간에 이미 예약이 있어요." }, { status: 409 });
   }
 
-  const business = await getBusinessById(service.businessId);
   const businessOptions = await listOptionsByBusiness(service.businessId);
   const selectedOptions = businessOptions.filter((o) => (optionIds ?? []).includes(o.id));
   const totalPrice = service.price + selectedOptions.reduce((sum, o) => sum + o.price, 0);
@@ -58,7 +71,8 @@ export async function POST(request: Request) {
     scheduledAt: scheduledIso,
     requestNote: requestNote ?? "",
     totalPrice,
-    depositPrice: business?.depositPrice ?? 20000,
+    // 예약금은 총 금액보다 클 수 없다 (예: 1만원짜리 상담에 예약금 2만원 방지).
+    depositPrice: Math.min(business.depositPrice ?? 20000, totalPrice),
     staffName: staffName || "담당자",
     optionIds: selectedOptions.map((o) => o.id),
   });

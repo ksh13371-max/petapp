@@ -5,12 +5,12 @@ import {
   getThreadById,
   listMessages,
   getBusinessById,
-  getReservationById,
+  getReservationForThread,
   getReservationOptionNames,
   getServiceById,
   getPetById,
 } from "@/lib/queries";
-import { formatDateKo, formatTime, won } from "@/lib/format";
+import { formatDateKo, formatTime, reservationStatusLabel, reservationStatusStyle, won } from "@/lib/format";
 import { PawAvatar } from "@/components/Avatar";
 import { ChatPanel } from "@/components/ChatPanel";
 
@@ -24,7 +24,8 @@ export default async function CustomerChatThreadPage({ params }: PageProps<"/cha
 
   const business = (await getBusinessById(thread.businessId))!;
   const messages = await listMessages(threadId);
-  const reservation = thread.reservationId ? await getReservationById(thread.reservationId) : undefined;
+  // 처음 연결된 예약이 아니라, 지금 가장 관련 있는 예약(다가오는 예약 → 없으면 최근 예약)을 보여준다.
+  const reservation = await getReservationForThread(thread.businessId, thread.customerId);
   const reservationOptions = reservation ? await getReservationOptionNames(reservation.id) : [];
   const reservationService = reservation ? await getServiceById(reservation.serviceMenuId) : undefined;
   const reservationPet = reservation ? await getPetById(reservation.petId) : undefined;
@@ -52,17 +53,22 @@ export default async function CustomerChatThreadPage({ params }: PageProps<"/cha
 
       {reservation && (
         <div className="mx-4 mt-3 rounded-2xl border border-ink-100 p-4 shrink-0">
-          <span className="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-mint-500/10 text-mint-500 mb-2">예약 확정</span>
+          <span
+            className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-full mb-2 ${reservationStatusStyle(reservation.status)}`}
+          >
+            {reservationStatusLabel(reservation.status, reservation.canceledBy)}
+          </span>
           <p className="font-bold">
             {reservationService?.name} · {reservationPet?.name}
             {reservationOptions.length > 0 ? ` (+${reservationOptions.map((o) => o.name).join(", ")})` : ""}
           </p>
           <p className="text-sm text-ink-500 mt-0.5">
-            {formatDateKo(reservation.scheduledAt)} {formatTime(reservation.scheduledAt)} · 담당 {reservation.staffName}
+            {formatDateKo(reservation.scheduledAt)} {formatTime(reservation.scheduledAt)}
+            {reservation.staffName && reservation.staffName !== "담당자" ? ` · 담당 ${reservation.staffName}` : ""}
           </p>
           <p className="text-brand-600 font-extrabold mt-1">
             {won(reservation.totalPrice)}{" "}
-            <span className="text-ink-400 font-normal text-sm">(예약금 {won(reservation.depositPrice)} 결제됨)</span>
+            <span className="text-ink-400 font-normal text-sm">(예약금 {won(reservation.depositPrice)})</span>
           </p>
         </div>
       )}

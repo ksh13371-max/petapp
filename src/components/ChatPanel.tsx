@@ -17,6 +17,7 @@ export function ChatPanel({
   const [messages, setMessages] = useState(initialMessages);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const messagesRef = useRef(messages);
 
@@ -51,16 +52,23 @@ export function ChatPanel({
     const content = draft.trim();
     if (!content || sending) return;
     setSending(true);
+    setSendError("");
     setDraft("");
-    const res = await fetch(`/api/chat/${threadId}/messages`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ content }),
-    });
-    setSending(false);
-    if (res.ok) {
+    try {
+      const res = await fetch(`/api/chat/${threadId}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content }),
+      });
+      if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
-      setMessages((prev) => [...prev, data.message]);
+      setMessages((prev) => (prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]));
+    } catch {
+      // 전송 실패 시 쓴 내용을 돌려놓고 알려준다.
+      setDraft((cur) => cur || content);
+      setSendError("메시지를 보내지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      setSending(false);
     }
   }
 
@@ -84,11 +92,14 @@ export function ChatPanel({
         <div ref={bottomRef} />
       </div>
 
+      {sendError && <p className="px-4 pt-2 text-xs text-brand-600">{sendError}</p>}
       <div className="flex items-center gap-2 border-t border-ink-100 p-3">
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
+            // 한글 입력 중(조합 중) Enter 는 글자 확정용이라 무시해야 마지막 글자가 따로 한 번 더 전송되지 않는다.
+            if (e.nativeEvent.isComposing || e.keyCode === 229) return;
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
               send();
