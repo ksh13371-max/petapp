@@ -10,7 +10,7 @@ const notoKr = Noto_Sans_KR({
 
 export const metadata: Metadata = {
   title: "해피독",
-  description: "반려동물 미용 · 호텔 · 유치원 예약 플랫폼",
+  description: "반려동물 미용 · 호텔 · 유치원 · 병원 · 애견샵 예약 플랫폼",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

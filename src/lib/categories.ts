@@ -3,6 +3,7 @@ export const CATEGORIES = [
   { code: "HOTEL", label: "호텔", emoji: "🛏️" },
   { code: "GROOMING", label: "미용", emoji: "✂️" },
   { code: "VET", label: "애견병원", emoji: "🏥" },
+  { code: "SHOP", label: "애견샵", emoji: "🛍️" },
 ] as const;
 
 export type CategoryCode = (typeof CATEGORIES)[number]["code"];
@@ -23,6 +24,7 @@ const badgeStyle: Record<string, string> = {
   HOTEL: "bg-purple-400/10 text-purple-600",
   DAYCARE: "bg-amber-500/10 text-amber-600",
   VET: "bg-mint-500/10 text-mint-500",
+  SHOP: "bg-sky-500/10 text-sky-600",
 };
 
 export function categoryBadgeStyle(code: string) {
