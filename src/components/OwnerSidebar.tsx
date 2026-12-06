@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 const navItems = [
   { href: "/owner", label: "대시보드", icon: "grid" },
   { href: "/owner/businesses", label: "업체 관리", icon: "store" },
+  { href: "/owner/banners", label: "배너 광고", icon: "banner" },
 ];
 
 function Icon({ name }: { name: string }) {
@@ -17,6 +18,14 @@ function Icon({ name }: { name: string }) {
         <rect x="13" y="3.5" width="7.5" height="7.5" rx="1.8" />
         <rect x="3.5" y="13" width="7.5" height="7.5" rx="1.8" />
         <rect x="13" y="13" width="7.5" height="7.5" rx="1.8" />
+      </svg>
+    );
+  if (name === "banner")
+    return (
+      <svg {...common}>
+        <rect x="3" y="6" width="18" height="12" rx="2.2" />
+        <path d="m3.5 16 5-4.5 3.5 3 3-2.5 5.5 4.5" strokeLinejoin="round" />
+        <circle cx="15.5" cy="9.5" r="1.3" />
       </svg>
     );
   return (
@@ -58,7 +67,7 @@ export function OwnerSidebar() {
     </header>
 
     {/* 모바일: 하단 탭 */}
-    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-ink-900 border-t border-white/10 grid grid-cols-2 pb-[env(safe-area-inset-bottom)]">
+    <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-ink-900 border-t border-white/10 grid grid-cols-3 pb-[env(safe-area-inset-bottom)]">
       {navItems.map((item) => {
         const active = item.href === "/owner" ? pathname === "/owner" : pathname.startsWith(item.href);
         return (
