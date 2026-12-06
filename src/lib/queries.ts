@@ -799,6 +799,17 @@ export async function createBanner(data: {
   return db.prepare(`SELECT * FROM home_banners WHERE id = ?`).get(id);
 }
 
+export async function updateBanner(
+  id: string,
+  data: { title: string; subtitle: string; mediaType: BannerMediaType; mediaUrl: string; businessId: string | null }
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE home_banners SET title = @title, subtitle = @subtitle, media_type = @mediaType, media_url = @mediaUrl, business_id = @businessId WHERE id = @id`
+    )
+    .run({ ...data, id });
+}
+
 export async function setBannerActive(id: string, active: boolean): Promise<void> {
   await db.prepare(`UPDATE home_banners SET active = ? WHERE id = ?`).run(active ? 1 : 0, id);
 }

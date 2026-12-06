@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 const navItems = [
   { href: "/owner", label: "대시보드", icon: "grid" },
   { href: "/owner/businesses", label: "업체 관리", icon: "store" },
-  { href: "/owner/banners", label: "배너 광고", icon: "banner" },
+  { href: "/owner/ads", label: "앱 광고", icon: "banner" },
 ];
 
 function Icon({ name }: { name: string }) {
